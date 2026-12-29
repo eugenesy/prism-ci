@@ -1,0 +1,40 @@
+# Alternative MoCA outcome definitions evaluated in reference-standard sensitivity analyses.
+source: data/clinical_metadata.csv
+id_column: subject_id
+columns:
+  moca: moca_total
+  education: education_years
+education_rule:
+  max_years: 12
+  points: 1
+arms:
+  primary_lt26:
+    cutoff: 26
+    operator: "<"
+    education_adjust: false
+    exclude_below: null
+  cutoff_le24:
+    cutoff: 24
+    operator: "<="
+    education_adjust: false
+    exclude_below: null
+  cutoff_le23:
+    cutoff: 23
+    operator: "<="
+    education_adjust: false
+    exclude_below: null
+  cutoff_le22:
+    cutoff: 22
+    operator: "<="
+    education_adjust: false
+    exclude_below: null
+  excl_lt22:
+    cutoff: 26
+    operator: "<"
+    education_adjust: false
+    exclude_below: 22
+  edu_adj_lt26:
+    cutoff: 26
+    operator: "<"
+    education_adjust: true
+    exclude_below: null

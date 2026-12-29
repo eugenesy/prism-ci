@@ -1,0 +1,15 @@
+# Single-phase ablation: IFR only (reuses Stage 1 caches from prism_ci).
+data_root: data
+run_root: runs
+run_tag: abl_phase_IFR
+stage1_from: prism_ci
+phases: [IFR]
+branches: [A, V, H]
+models: [logistic_regression, knn, svm, random_forest, lightgbm, xgboost, mlp]
+npz_pattern: features/{phase}.npz
+splits_pattern: splits/fold_{fold}.npz
+labels: {source: npz}
+n_jobs: 1
+seed: 42
+stage2: {strategy: search, rule: search}
+stage3: {mode: phaseavg}

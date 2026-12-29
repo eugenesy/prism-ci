@@ -1,0 +1,79 @@
+{
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "MIT",
+  "title": "PRISM-CI: Cross-Phase Multimodal Pre-Screening for Cognitive Impairment From Verbal-Memory Recordings",
+  "description": "<p>Leakage-free cross-phase multimodal ensemble pipeline for cognitive impairment pre-screening from verbal-memory recordings (CVVLT recall phases: IFR, SDFR, LDFR, and LDCR). Implements Stage 1 branch-specific preprocessing and 16 probability streams (7 acoustic, 7 visual, 2 foundation-model), Stage 2 within-phase structured subset selection (S1–S4) across 9 training-free combiners, Stage 3 fixed equal four-phase averaging, Platt calibration, prevalence-ratio importance reweighting, exact Clopper–Pearson confidence intervals, speaker diarization, 240-d MFCC/spectral acoustic, 768-d facial/behavioral, and frozen foundation-model (1280-d Whisper-large-v3 and 2048-d visual-only AV-HuBERT Large) feature extraction, and parametric-bootstrap nested logistic likelihood-ratio tests.</p><p><strong>Research &amp; Clinical Disclaimer:</strong> Research prototype only; not a clinical diagnostic device. Operational outcome is raw Taiwanese MoCA &lt; 26. Patient-level data and cohort-fitted Stage 1 checkpoints are restricted under NYCU IRB-A protocol NYCU113208AE.</p><p><strong>Funding Acknowledgments:</strong> Supported by the National Science and Technology Council (NSTC), Taiwan (NSTC 114-2634-F-001-003, NSTC 112-2221-E-001-020-MY3, NSTC 114-2314-B-A49-043, NSTC 114-2321-B-A49-012, and NSTC 115-2218-E-001-003); Academia Sinica, Taiwan (AS-GC-111-M01 and AS-IV-115-M01); and the Interdisciplinary Research Center for Healthy Longevity of National Yang Ming Chiao Tung University from The Featured Areas Research Center Program within the framework of the Higher Education Sprout Project by the Ministry of Education (115W033101) in Taiwan.</p>",
+  "creators": [
+    {
+      "name": "Sy, Eugene",
+      "affiliation": "Taiwan International Graduate Program in Artificial Intelligence of Things, Academia Sinica and National Taiwan University, Taipei, Taiwan"
+    },
+    {
+      "name": "Chiu, I",
+      "affiliation": "Taiwan International Graduate Program in Artificial Intelligence of Things, Academia Sinica and National Taiwan University, Taipei, Taiwan"
+    },
+    {
+      "name": "Tsai, Ching-Hung",
+      "affiliation": "Research Center for Information Technology Innovation, Academia Sinica, Taipei, Taiwan"
+    },
+    {
+      "name": "Wang, Hsin-Min",
+      "affiliation": "Research Center for Information Technology Innovation, Academia Sinica, Taipei, Taiwan"
+    },
+    {
+      "name": "Liu, Pangfeng",
+      "affiliation": "Department of Computer Science and Information Engineering, National Taiwan University, Taipei, Taiwan"
+    },
+    {
+      "name": "Chen, Liang-Yu",
+      "affiliation": "Center for Geriatrics and Gerontology, Taipei Veterans General Hospital, Taipei, Taiwan"
+    },
+    {
+      "name": "Tseng, Sung-Hua",
+      "affiliation": "Center for Geriatrics and Gerontology, Taipei Veterans General Hospital, Taipei, Taiwan"
+    },
+    {
+      "name": "Huang, An-Chun",
+      "affiliation": "Center for Geriatrics and Gerontology, Taipei Veterans General Hospital, Taipei, Taiwan"
+    },
+    {
+      "name": "Huang, Chung-Yu",
+      "affiliation": "Center for Geriatrics and Gerontology, Taipei Veterans General Hospital, Taipei, Taiwan"
+    },
+    {
+      "name": "Yen, Ko-Han",
+      "affiliation": "Center for Geriatrics and Gerontology, Taipei Veterans General Hospital, Taipei, Taiwan"
+    },
+    {
+      "name": "Lin, Ming-Hsien",
+      "affiliation": "Center for Geriatrics and Gerontology, Taipei Veterans General Hospital, Taipei, Taiwan; Taipei Veterans General Hospital, Yuanshan Branch, Yilan, Taiwan"
+    },
+    {
+      "name": "Chen, Liang-Kung",
+      "affiliation": "Center for Geriatrics and Gerontology, Taipei Veterans General Hospital, Taipei, Taiwan; Taipei Municipal Gan-Dau Hospital (Managed by Taipei Veterans General Hospital), Taipei, Taiwan"
+    },
+    {
+      "name": "Peng, Li-Ning",
+      "affiliation": "Center for Geriatrics and Gerontology, Taipei Veterans General Hospital, Taipei, Taiwan; Center for Healthy Longevity and Aging Sciences, National Yang Ming Chiao Tung University, Taipei, Taiwan"
+    },
+    {
+      "name": "Wang, Yu Te",
+      "affiliation": "Research Center for Information Technology Innovation, Academia Sinica, Taipei, Taiwan"
+    },
+    {
+      "name": "Tsao, Yu",
+      "affiliation": "Research Center for Information Technology Innovation, Academia Sinica, Taipei, Taiwan"
+    }
+  ],
+  "keywords": [
+    "cognitive impairment",
+    "multimodal machine learning",
+    "verbal memory",
+    "CVVLT",
+    "speech processing",
+    "ensemble learning",
+    "clinical pre-screening",
+    "TRIPOD+AI"
+  ]
+}

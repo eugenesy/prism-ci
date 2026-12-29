@@ -1,0 +1,73 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite this software release. The accompanying manuscript is currently under peer review."
+type: software
+title: "PRISM-CI: Cross-Phase Multimodal Pre-Screening for Cognitive Impairment From Verbal-Memory Recordings"
+version: "1.0.0"
+license: MIT
+repository-code: "https://github.com/eugenesy/prism-ci"
+url: "https://github.com/eugenesy/prism-ci"
+abstract: >-
+  Leakage-free cross-phase multimodal ensemble pipeline for cognitive impairment
+  pre-screening from verbal-memory recordings (CVVLT recall phases), combining
+  acoustic (240-d MFCC/spectral), facial/behavioral (768-d), and frozen
+  foundation-model (1280-d Whisper-large-v3 and 2048-d visual-only AV-HuBERT
+  Large) branches across four recall phases with training-free combiners,
+  fixed equal four-phase averaging, operating-point calibration, and nested
+  encompassing likelihood-ratio evaluation.
+keywords:
+  - cognitive impairment
+  - multimodal machine learning
+  - verbal memory
+  - CVVLT
+  - speech processing
+  - ensemble learning
+  - clinical pre-screening
+  - TRIPOD+AI
+authors:
+  - family-names: Sy
+    given-names: Eugene
+    email: d13949006@ntu.edu.tw
+    affiliation: "Taiwan International Graduate Program in Artificial Intelligence of Things, Academia Sinica and National Taiwan University, Taipei, Taiwan"
+  - family-names: Chiu
+    given-names: I
+    affiliation: "Taiwan International Graduate Program in Artificial Intelligence of Things, Academia Sinica and National Taiwan University, Taipei, Taiwan"
+  - family-names: Tsai
+    given-names: Ching-Hung
+    affiliation: "Research Center for Information Technology Innovation, Academia Sinica, Taipei, Taiwan"
+  - family-names: Wang
+    given-names: Hsin-Min
+    affiliation: "Research Center for Information Technology Innovation, Academia Sinica, Taipei, Taiwan"
+  - family-names: Liu
+    given-names: Pangfeng
+    affiliation: "Department of Computer Science and Information Engineering, National Taiwan University, Taipei, Taiwan"
+  - family-names: Chen
+    given-names: Liang-Yu
+    affiliation: "Center for Geriatrics and Gerontology, Taipei Veterans General Hospital, Taipei, Taiwan"
+  - family-names: Tseng
+    given-names: Sung-Hua
+    affiliation: "Center for Geriatrics and Gerontology, Taipei Veterans General Hospital, Taipei, Taiwan"
+  - family-names: Huang
+    given-names: An-Chun
+    affiliation: "Center for Geriatrics and Gerontology, Taipei Veterans General Hospital, Taipei, Taiwan"
+  - family-names: Huang
+    given-names: Chung-Yu
+    affiliation: "Center for Geriatrics and Gerontology, Taipei Veterans General Hospital, Taipei, Taiwan"
+  - family-names: Yen
+    given-names: Ko-Han
+    affiliation: "Center for Geriatrics and Gerontology, Taipei Veterans General Hospital, Taipei, Taiwan"
+  - family-names: Lin
+    given-names: Ming-Hsien
+    affiliation: "Center for Geriatrics and Gerontology, Taipei Veterans General Hospital, Taipei, Taiwan; Taipei Veterans General Hospital, Yuanshan Branch, Yilan, Taiwan"
+  - family-names: Chen
+    given-names: Liang-Kung
+    affiliation: "Center for Geriatrics and Gerontology, Taipei Veterans General Hospital, Taipei, Taiwan; Taipei Municipal Gan-Dau Hospital (Managed by Taipei Veterans General Hospital), Taipei, Taiwan"
+  - family-names: Peng
+    given-names: Li-Ning
+    affiliation: "Center for Geriatrics and Gerontology, Taipei Veterans General Hospital, Taipei, Taiwan; Center for Healthy Longevity and Aging Sciences, National Yang Ming Chiao Tung University, Taipei, Taiwan"
+  - family-names: Wang
+    given-names: Yu Te
+    email: yutewang@as.edu.tw
+    affiliation: "Research Center for Information Technology Innovation, Academia Sinica, Taipei, Taiwan"
+  - family-names: Tsao
+    given-names: Yu
+    affiliation: "Research Center for Information Technology Innovation, Academia Sinica, Taipei, Taiwan"

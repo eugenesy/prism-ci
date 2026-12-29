@@ -1,0 +1,67 @@
+# Clinical and automated-recall baseline configuration (generic schema).
+# Note: `moca_total` defines the outcome label and is strictly prohibited as a predictor.
+source: data/clinical_metadata.csv
+id_column: subject_id
+columns:
+  age_years: age_years
+  sex_male: sex_male
+  education_years: education_years
+  moca_total: moca_total
+  cvvlt_ifr: cvvlt_ifr
+  cvvlt_sdfr: cvvlt_sdfr
+  cvvlt_ldfr: cvvlt_ldfr
+  cvvlt_ldcr: cvvlt_ldcr
+  asr_ifr_hits: asr_ifr_hits
+  asr_ifr_intrusions: asr_ifr_intrusions
+  asr_ifr_reps: asr_ifr_reps
+  asr_sdfr_hits: asr_sdfr_hits
+  asr_sdfr_intrusions: asr_sdfr_intrusions
+  asr_sdfr_reps: asr_sdfr_reps
+  asr_ldfr_hits: asr_ldfr_hits
+  asr_ldfr_intrusions: asr_ldfr_intrusions
+  asr_ldfr_reps: asr_ldfr_reps
+  asr_ldcr_hits: asr_ldcr_hits
+  asr_ldcr_intrusions: asr_ldcr_intrusions
+  asr_ldcr_reps: asr_ldcr_reps
+categorical:
+  - sex_male
+features:
+  demographics: [age_years, sex_male, education_years]
+  cvvlt_recall: [cvvlt_ifr, cvvlt_sdfr, cvvlt_ldfr, cvvlt_ldcr]
+  cvvlt_recall_demographics:
+    - cvvlt_ifr
+    - cvvlt_sdfr
+    - cvvlt_ldfr
+    - cvvlt_ldcr
+    - age_years
+    - sex_male
+    - education_years
+  asr_recall:
+    - asr_ifr_hits
+    - asr_ifr_intrusions
+    - asr_ifr_reps
+    - asr_sdfr_hits
+    - asr_sdfr_intrusions
+    - asr_sdfr_reps
+    - asr_ldfr_hits
+    - asr_ldfr_intrusions
+    - asr_ldfr_reps
+    - asr_ldcr_hits
+    - asr_ldcr_intrusions
+    - asr_ldcr_reps
+  asr_recall_demographics:
+    - asr_ifr_hits
+    - asr_ifr_intrusions
+    - asr_ifr_reps
+    - asr_sdfr_hits
+    - asr_sdfr_intrusions
+    - asr_sdfr_reps
+    - asr_ldfr_hits
+    - asr_ldfr_intrusions
+    - asr_ldfr_reps
+    - asr_ldcr_hits
+    - asr_ldcr_intrusions
+    - asr_ldcr_reps
+    - age_years
+    - sex_male
+    - education_years

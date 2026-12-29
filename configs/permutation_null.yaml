@@ -1,0 +1,26 @@
+# Label-permutation negative control (training labels shuffled per fold).
+data_root: data
+run_root: runs
+run_tag: permutation_null
+phases: [IFR, SDFR, LDFR, LDCR]
+branches: [A, V, H]
+models:
+  - logistic_regression
+  - knn
+  - svm
+  - random_forest
+  - lightgbm
+  - xgboost
+  - mlp
+npz_pattern: features/{phase}.npz
+splits_pattern: splits/fold_{fold}.npz
+labels:
+  source: npz
+permute_labels: 42
+n_jobs: 1
+seed: 42
+stage2:
+  strategy: search
+  rule: search
+stage3:
+  mode: phaseavg
