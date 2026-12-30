@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/Code%20License-MIT-green.svg)](LICENSE)
 [![Python 3.10–3.12](https://img.shields.io/badge/Python-3.10%E2%80%933.12-blue.svg)](pyproject.toml)
 [![CI](https://github.com/eugenesy/prism-ci/actions/workflows/ci.yml/badge.svg)](https://github.com/eugenesy/prism-ci/actions/workflows/ci.yml)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25784234.svg)](https://doi.org/10.5281/zenodo.25784234)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25789542.svg)](https://doi.org/10.5281/zenodo.25789542)
 
 Reference implementation of **PRISM-CI**, a leakage-free cross-phase multimodal ensemble pipeline for cognitive impairment pre-screening from recorded Chinese Version Verbal Learning Test (CVVLT) assessments.
 
@@ -194,7 +194,7 @@ The accompanying manuscript is currently under peer review; its bibliographic ci
   title   = {{PRISM-CI} Software Release},
   year    = {2026},
   version = {1.0.1},
-  doi     = {10.5281/zenodo.25784234},
+  doi     = {10.5281/zenodo.25789542},
   url     = {https://github.com/eugenesy/prism-ci}
 }
 ```
