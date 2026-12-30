@@ -14,7 +14,12 @@ from sklearn.preprocessing import Normalizer, RobustScaler, StandardScaler
 from extract.audio_features import FEATURE_KEYS, SR, build_phase_table, phase_features
 from prism.ablations import adaptive_cross_phase_search, logistic_stack_fold
 from prism.classifiers import ALL_MODELS, make_model
-from prism.clinical import fit_clinical_arm, select_clinical_features
+from prism.clinical import (
+    fit_clinical_arm,
+    fit_clinical_holdout,
+    load_stage3_fold_scores,
+    select_clinical_features,
+)
 from prism.config import load_config
 from prism.fusion import RULES, borda_heldout, rules_for
 from prism.labels import arm_rule, load_labels_config, make_labels
@@ -496,3 +501,145 @@ def test_permute_labels_hides_true_train_labels_from_stage2(tmp_path: Path) -> N
     np.testing.assert_array_equal(cache["y"], expected_perm)
     assert not np.array_equal(cache["y"], y_tr_true)
     np.testing.assert_array_equal(cache["y_heldout"], y_ho_true)
+
+
+def test_clinical_stacking_fold_isolation_and_holdout(tmp_path: Path) -> None:
+    """Augmented clinical fits require per-fold inner-OOF scores and stay strictly fold-isolated."""
+    rng = np.random.default_rng(7)
+    n_folds = 2
+    subjs = [f"S{i}" for i in range(20)]
+    y = np.array([(i // 2) % 2 for i in range(20)], dtype=int)
+    folds = np.array([i % n_folds for i in range(20)], dtype=int)
+    X_clin = pd.DataFrame(
+        {"age_years": rng.normal(72.0, 5.0, len(subjs)), "sex_male": rng.integers(0, 2, len(subjs))},
+        index=subjs,
+    )
+    ref_oof = pd.DataFrame({"subject": subjs, "fold": folds, "y": y})
+
+    # Write synthetic Stage 3 scores for round-trip loading.
+    run_dir = tmp_path / "stage3_run"
+    for fold_id in range(n_folds):
+        s3 = run_dir / "stage3" / f"fold{fold_id}"
+        s3.mkdir(parents=True)
+        rows = []
+        for s, y_i, f_i in zip(subjs, y, folds):
+            split = "heldout" if f_i == fold_id else "loso"
+            score = float(np.clip(0.2 + 0.6 * y_i + rng.normal(0.0, 0.08), 0.01, 0.99))
+            rows.append({"subject": s, "y": int(y_i), "phase": "phaseavg", "split": split, "score": score})
+        pd.DataFrame(rows).to_csv(s3 / "scores.csv", index=False)
+
+    train_oof, heldout_oof = load_stage3_fold_scores(run_dir, n_folds=n_folds)
+    for df_out in (train_oof, heldout_oof):
+        assert list(df_out.columns) == ["fold", "subject", "y", "score"]
+        assert pd.api.types.is_string_dtype(df_out["subject"])
+        assert pd.api.types.is_integer_dtype(df_out["fold"])
+        assert pd.api.types.is_integer_dtype(df_out["y"])
+        assert pd.api.types.is_float_dtype(df_out["score"])
+    assert len(train_oof) == 20 and len(heldout_oof) == 20
+
+    # Passing pooled prism_scores without prism_train_scores must raise ValueError.
+    with pytest.raises(ValueError, match="cross-fold leakage"):
+        fit_clinical_arm(X_clin, ref_oof, prism_scores=heldout_oof, categorical={"sex_male"})
+
+    base = fit_clinical_arm(
+        X_clin,
+        ref_oof,
+        prism_scores=heldout_oof,
+        prism_train_scores=train_oof,
+        categorical={"sex_male"},
+    )
+    assert len(base) == 20 and base["score"].between(0.0, 1.0).all()
+
+    # Modifying fold 0's test prism_scores changes fold 0 only, never fold 1.
+    heldout_mod = heldout_oof.copy()
+    mask_ho0 = heldout_mod["fold"] == 0
+    heldout_mod.loc[mask_ho0, "score"] = 1.0 - heldout_mod.loc[mask_ho0, "score"]
+    after_ho0 = fit_clinical_arm(
+        X_clin,
+        ref_oof,
+        prism_scores=heldout_mod,
+        prism_train_scores=train_oof,
+        categorical={"sex_male"},
+    )
+    np.testing.assert_array_equal(
+        base.loc[base["fold"] == 1, "score"].to_numpy(),
+        after_ho0.loc[after_ho0["fold"] == 1, "score"].to_numpy(),
+    )
+    assert not np.allclose(
+        base.loc[base["fold"] == 0, "score"].to_numpy(),
+        after_ho0.loc[after_ho0["fold"] == 0, "score"].to_numpy(),
+    )
+
+    # Modifying fold 1's prism_train_scores changes fold 1 only, never fold 0.
+    train_mod1 = train_oof.copy()
+    mask_tr1 = train_mod1["fold"] == 1
+    train_mod1.loc[mask_tr1, "score"] = 1.0 - train_mod1.loc[mask_tr1, "score"]
+    after_tr1 = fit_clinical_arm(
+        X_clin,
+        ref_oof,
+        prism_scores=heldout_oof,
+        prism_train_scores=train_mod1,
+        categorical={"sex_male"},
+    )
+    np.testing.assert_array_equal(
+        base.loc[base["fold"] == 0, "score"].to_numpy(),
+        after_tr1.loc[after_tr1["fold"] == 0, "score"].to_numpy(),
+    )
+    assert not np.allclose(
+        base.loc[base["fold"] == 1, "score"].to_numpy(),
+        after_tr1.loc[after_tr1["fold"] == 1, "score"].to_numpy(),
+    )
+
+    # Hold-out helper with and without PRISM scores, plus mismatch guard.
+    X_ho = pd.DataFrame(
+        {"age_years": rng.normal(73.0, 5.0, 6), "sex_male": rng.integers(0, 2, 6)},
+        index=[f"H{i}" for i in range(6)],
+    )
+    p_clin = fit_clinical_holdout(X_clin, y, X_ho, categorical={"sex_male"})
+    assert p_clin.shape == (6,) and np.all((p_clin >= 0.0) & (p_clin <= 1.0))
+
+    p_aug = fit_clinical_holdout(
+        X_clin,
+        y,
+        X_ho,
+        prism_dev_oof=heldout_oof.sort_values("subject")["score"].to_numpy(),
+        prism_holdout=rng.uniform(0.1, 0.9, 6),
+        categorical={"sex_male"},
+    )
+    assert p_aug.shape == (6,) and np.all((p_aug >= 0.0) & (p_aug <= 1.0))
+
+    with pytest.raises(ValueError, match="both"):
+        fit_clinical_holdout(X_clin, y, X_ho, prism_dev_oof=np.full(len(X_clin), 0.5))
+    with pytest.raises(ValueError, match="both"):
+        fit_clinical_holdout(X_clin, y, X_ho, prism_holdout=np.full(len(X_ho), 0.5))
+
+
+def test_operating_point_bootstrap_ci_and_boundaries() -> None:
+    """Bootstrap operating-point CIs handle non-boundary metrics and exact 0/1 fallbacks."""
+    y = np.array([0] * 10 + [1] * 10)
+    scores_mid = np.array(
+        [0.1, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.55, 0.6, 0.7]
+        + [0.3, 0.4, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9]
+    )
+    folds = np.array([i % 2 for i in range(20)])
+    op = operating_point_metrics(
+        y, scores_mid, threshold=0.5, ci_method="bootstrap", folds=folds, n_boot=200, seed=0
+    )
+    assert 0.0 < op["sensitivity"] < 1.0 and 0.0 < op["specificity"] < 1.0
+    assert op["sensitivity_ci"][0] <= op["sensitivity"] <= op["sensitivity_ci"][1]
+    assert op["specificity_ci"][0] <= op["specificity"] <= op["specificity_ci"][1]
+    assert "balanced_accuracy_ci" in op
+    assert op["balanced_accuracy_ci"][0] <= op["balanced_accuracy"] <= op["balanced_accuracy_ci"][1]
+
+    # Sensitivity == 1.0 falls back to exact Clopper-Pearson CI.
+    op_one = operating_point_metrics(y, np.full_like(y, 0.9, dtype=float), threshold=0.5, ci_method="bootstrap", n_boot=200)
+    assert op_one["sensitivity"] == 1.0
+    assert op_one["sensitivity_ci"] == clopper_pearson_ci(10, 10)
+
+    # Sensitivity == 0.0 falls back to exact Clopper-Pearson CI.
+    op_zero = operating_point_metrics(y, np.full_like(y, 0.1, dtype=float), threshold=0.5, ci_method="bootstrap", n_boot=200)
+    assert op_zero["sensitivity"] == 0.0
+    assert op_zero["sensitivity_ci"] == clopper_pearson_ci(0, 10)
+
+    with pytest.raises(ValueError, match="Unsupported ci_method"):
+        operating_point_metrics(y, scores_mid, threshold=0.5, ci_method="unknown")

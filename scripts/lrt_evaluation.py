@@ -9,6 +9,11 @@ null predictor matrix (`X_null`):
     (r + 1) / (n_valid + 1) over non-degenerate bootstrap draws
   - Multiplicity adjustment: Holm-Bonferroni step-down within each comparison family
 
+Note:
+    For manuscript Table IV(b), pass fold-internal clinical baseline logits via ``--comparators``
+    with separate Holm families (``m=3`` manual clinical, ``m=2`` automated ASR); ``--null-cols``
+    supports multi-covariate null baselines.
+
 Example:
     python scripts/lrt_evaluation.py \\
         --input results/scores.csv \\

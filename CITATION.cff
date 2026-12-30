@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this software, please cite this software release. The accompanying manuscript is currently under peer review."
 type: software
 title: "PRISM-CI: Cross-Phase Multimodal Pre-Screening for Cognitive Impairment From Verbal-Memory Recordings"
-version: "1.0.0"
+version: "1.0.1"
 doi: "10.5281/zenodo.25784234"
 license: MIT
 repository-code: "https://github.com/eugenesy/prism-ci"

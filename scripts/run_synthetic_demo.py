@@ -35,6 +35,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from prism.classifiers import ALL_MODELS  # noqa: E402
+from prism.clinical import fit_clinical_arm, load_stage3_fold_scores  # noqa: E402
 from prism.run import aggregate_cv_run, evaluate_holdout_refit, run_stage1_fold, run_stages23  # noqa: E402
 from prism.splits import make_folds, save_folds  # noqa: E402
 
@@ -48,7 +49,14 @@ def _load_lrt_module():
     return mod
 
 
-run_lrt_table = _load_lrt_module().run_lrt_table
+_lrt_mod = _load_lrt_module()
+run_lrt_table = _lrt_mod.run_lrt_table
+zscore = _lrt_mod.zscore
+
+
+def _logit(p: np.ndarray, eps: float = 1e-6) -> np.ndarray:
+    p_clip = np.clip(np.asarray(p, dtype=float), eps, 1.0 - eps)
+    return np.log(p_clip / (1.0 - p_clip))
 
 PHASES = ("IFR", "SDFR", "LDFR", "LDCR")
 FEATURE_DIMS = {"X_audio": 240, "X_video": 768, "X_whisper": 1280, "X_avhubert": 2048}
@@ -196,6 +204,66 @@ def main() -> None:
         )
         lrt_out.to_csv(run_dir / "lrt_summary.csv", index=False)
 
+        # Synthetic Table IV(b) clinical stacking + baseline-logit LRT smoke check (m=3 manual, m=2 ASR).
+        prism_tr_scores, prism_ho_scores = load_stage3_fold_scores(run_dir, n_folds=n_folds)
+        ref_oof = oof_df[["subject", "fold", "y"]].copy()
+        y_sig = ref_oof["y"].to_numpy(dtype=float) * 2.0 - 1.0
+        subj_idx = ref_oof["subject"].astype(str).tolist()
+        X_demo = pd.DataFrame(
+            {"age_years": 70.0 + 3.0 * y_sig + rng.normal(0.0, 5.0, len(ref_oof))},
+            index=subj_idx,
+        )
+        X_scores = pd.DataFrame(
+            {"recall_score": 0.4 * y_sig + rng.normal(0.0, 1.0, len(ref_oof))},
+            index=subj_idx,
+        )
+        X_asr = pd.DataFrame(
+            {"asr_hits": 0.3 * y_sig + rng.normal(0.0, 1.0, len(ref_oof))},
+            index=subj_idx,
+        )
+        stacked_demo = fit_clinical_arm(
+            X_demo,
+            ref_oof,
+            prism_scores=prism_ho_scores,
+            prism_train_scores=prism_tr_scores,
+        )
+        clin_lrt_df = ref_oof[["subject", "y"]].copy()
+        clin_lrt_df["prism_ci"] = zscore(oof_df["score_rank"].to_numpy(dtype=float))
+        for col_name, X_base in (
+            ("demo_logit", X_demo),
+            ("scores_logit", X_scores),
+            ("both_logit", pd.concat([X_demo, X_scores], axis=1)),
+            ("asr_recall_logit", X_asr),
+            ("asr_demo_logit", pd.concat([X_asr, X_demo], axis=1)),
+        ):
+            base_oof = fit_clinical_arm(X_base, ref_oof)
+            clin_lrt_df[col_name] = _logit(base_oof["score"].to_numpy(dtype=float))
+
+        lrt_manual = run_lrt_table(
+            clin_lrt_df,
+            label_col="y",
+            primary_col="prism_ci",
+            comparators=["demo_logit", "scores_logit", "both_logit"],
+            standardize=False,
+            one_way=False,
+            n_boot=args.n_boot,
+            seed=0,
+            n_jobs=1,
+        )
+        lrt_asr = run_lrt_table(
+            clin_lrt_df,
+            label_col="y",
+            primary_col="prism_ci",
+            comparators=["asr_recall_logit", "asr_demo_logit"],
+            standardize=False,
+            one_way=False,
+            n_boot=args.n_boot,
+            seed=0,
+            n_jobs=1,
+        )
+        lrt_manual.to_csv(run_dir / "lrt_clinical_manual_summary.csv", index=False)
+        lrt_asr.to_csv(run_dir / "lrt_clinical_asr_summary.csv", index=False)
+
         elapsed = time.perf_counter() - t0
         print(f"Phases: {', '.join(PHASES)} | Streams/phase: 16 (7A + 7V + 2H)")
         print(
@@ -221,6 +289,12 @@ def main() -> None:
             f"Synthetic Nested LRT (B={args.n_boot}): "
             f"fwd dDev={row['fwd_ddev']:.2f} (p={row['fwd_p_pboot']:.4f}), "
             f"rev dDev={row['rev_ddev']:.2f} (p={row['rev_p_pboot']:.4f})"
+        )
+        print(
+            f"Synthetic Table IV(b) Clinical LRT (B={args.n_boot}): "
+            f"stacked_demo_n={len(stacked_demo)} | "
+            f"manual m=3 p_Holm={[round(float(x), 4) for x in lrt_manual['fwd_p_holm']]} | "
+            f"ASR m=2 p_Holm={[round(float(x), 4) for x in lrt_asr['fwd_p_holm']]}"
         )
         print(f"Artifacts written to: {run_dir}")
         print(f"Completed in {elapsed:.2f} s.")

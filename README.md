@@ -110,7 +110,7 @@ python scripts/lrt_evaluation.py \
     --output results/lrt_summary.csv
 ```
 
-Use `--null-cols age_years sex_male education_years` (with optional `--one-way`) to evaluate nested clinical additions.
+For manuscript **Table IV(b)**, the null predictor is each fold-internal clinical baseline's **logit** (`log(p/(1-p))`) and Holm adjustment is applied separately within the manual clinical family (`m=3`: demographics, manual recall scores, combined) and the automated ASR family (`m=2`: ASR recall, ASR recall + demographics), e.g., passing `--comparators demo_logit scores_logit both_logit --one-way` (or omitting `--one-way` for reverse tests in Supp. Table S6(b)). `scripts/run_synthetic_demo.py` also exercises fold-internal clinical stacking (`load_stage3_fold_scores` + `fit_clinical_arm`) and both Table IV(b) baseline-logit LRT families on synthetic data. The `--null-cols age_years sex_male education_years` option (with optional `--one-way`) is provided as a general multi-covariate LRT utility.
 
 ---
 
@@ -124,7 +124,7 @@ Use `--null-cols age_years sex_male education_years` (with optional `--one-way`)
 | **Branch H (`1280 + 2048`-d, 2 streams)** | Frozen `whisper-large-v3` speech mean (`1280`-d) and visual-only `AV-HuBERT Large` (`large_vox_iter5.pt`, `88×88` `25 Hz` mouth-ROI, 24-layer mean+std, `2048`-d), modeled **separately** (never concatenated). Fold-internal: median impute → zero-variance drop → row-wise `L2` norm → `StandardScaler` → LR (`C=0.05`, `max_iter=2000`, inner **stratified 10-fold CV**). |
 | **Stage 2 (within-phase)** | `S1`/`S2`/`S3` (top-1/2/3 per branch; H capped at 2 → `K=3,6,8`) + `S4` (global top-`K ∈ {3,5,7,10,16}`), deduplicated × **9 training-free combiners** (`F-mean`, `F-gmean`, `F-hmean`, `F-powmean2`, `F-median`, `F-max`, `F-min`, `F-borda`, `F-vote`) = `63–72` evaluations/phase-fold. |
 | **Stage 3 (cross-phase)** | Fixed equal four-phase arithmetic mean (`0` searched parameters). |
-| **Inference & Calibration** | Stratified bootstrap (`10,000` draws, `seed=0`); exact Clopper–Pearson 95% CIs; Platt scaling (`C=1e6, lbfgs`); prevalence-ratio importance reweighting; primary 1-df nested logistic LRT (`B=5,000`, `seed=0`, `(r+1)/(B+1)`, Holm step-down). |
+| **Inference & Calibration** | Stratified bootstrap (`10,000` draws, `seed=0`); `operating_point_metrics(..., ci_method="clopper_pearson")` is the fast default while `ci_method="bootstrap"` reproduces the manuscript's 10,000-draw stratified bootstrap CIs for non-boundary proportions with exact Clopper–Pearson CIs at `0`/`1` boundaries; Platt scaling (`C=1e6, lbfgs`); prevalence-ratio importance reweighting; primary 1-df nested logistic LRT (`B=5,000`, `seed=0`, `(r+1)/(B+1)`, Holm step-down). |
 
 Full extraction and comparator adaptation details appear in [`docs/FEATURE_AND_COMPARATOR_SPECS.md`](docs/FEATURE_AND_COMPARATOR_SPECS.md).
 
@@ -139,7 +139,7 @@ Full extraction and comparator adaptation details appear in [`docs/FEATURE_AND_C
 | Section III-D / Alg. 1 (Stage 2 & Stage 3) | `prism/fusion.py`, `prism/stage2.py`, `prism/phase_average.py`, `configs/prism_ci.yaml` |
 | Table II & Table IV(b) (primary nested LRTs) | `scripts/lrt_evaluation.py`, `prism/stats.py` |
 | Table III / Supp. Table S2 / Extended Tables E1–E2 (thresholds & calibration) | `prism/metrics.py`, [`docs/Supplement_PRISM_CI_extended.pdf`](docs/Supplement_PRISM_CI_extended.pdf) |
-| Table IV(a) (clinical & ASR-recall baselines) | `prism/clinical.py`, `configs/clinical.yaml` |
+| Table IV(a)–(b) (clinical & ASR baselines and fold-internal stacked models) | `prism/clinical.py`, `configs/clinical.yaml` |
 | Table V (phase, fixed-mean, branch, and LOPO ablations) | `prism/ablations.py`, `configs/ablations/` |
 | Table VI(a) / Supp. Table S3(c) / Extended Table E3 (MoCA cutoffs) | `prism/labels.py`, `configs/labels_moca.yaml`, [`docs/Supplement_PRISM_CI_extended.pdf`](docs/Supplement_PRISM_CI_extended.pdf) |
 | Supp. Table S4(b) (label-permutation negative control) | `configs/permutation_null.yaml` |
@@ -193,7 +193,7 @@ The accompanying manuscript is currently under peer review; its bibliographic ci
              Peng, Li-Ning and Wang, Yu Te and Tsao, Yu},
   title   = {{PRISM-CI} Software Release},
   year    = {2026},
-  version = {1.0.0},
+  version = {1.0.1},
   doi     = {10.5281/zenodo.25784234},
   url     = {https://github.com/eugenesy/prism-ci}
 }

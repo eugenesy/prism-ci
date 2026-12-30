@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "prism-ci"
-version = "1.0.0"
+version = "1.0.1"
 description = "Cross-phase multimodal pre-screening pipeline for cognitive impairment from verbal-memory recordings"
 readme = "README.md"
 license = {text = "MIT"}

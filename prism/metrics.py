@@ -1,4 +1,4 @@
-"""Operating-point thresholds, exact Clopper-Pearson CIs, Platt scaling, and calibration."""
+"""Operating-point thresholds, Clopper-Pearson and bootstrap CIs, Platt scaling, and calibration."""
 from __future__ import annotations
 
 import numpy as np
@@ -6,6 +6,8 @@ from scipy.special import expit
 from scipy.stats import beta
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import brier_score_loss, f1_score, roc_curve
+
+from prism.stats import _stratified_boot_indices
 
 
 def _finite_roc(y: np.ndarray, score: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -53,8 +55,108 @@ def clopper_pearson_ci(x: int, n: int, alpha: float = 0.05) -> tuple[float, floa
     return (lo, hi)
 
 
-def operating_point_metrics(y: np.ndarray, score: np.ndarray, threshold: float) -> dict:
-    """Compute binary screening metrics and exact Clopper-Pearson 95% CIs at a threshold."""
+def stratified_bootstrap_operating_point_ci(
+    y: np.ndarray,
+    pred: np.ndarray,
+    folds: np.ndarray | None = None,
+    n_boot: int = 10000,
+    seed: int = 0,
+    alpha: float = 0.05,
+) -> dict[str, tuple[float, float]]:
+    """Stratified bootstrap percentile CIs for operating-point metrics with exact boundary fallback.
+
+    Computes percentile CIs for ``sensitivity``, ``specificity``, and ``balanced_accuracy`` over
+    stratified bootstrap draws. When observed sensitivity or specificity lies on the ``0.0`` or
+    ``1.0`` boundary, returns the exact Clopper-Pearson interval instead.
+    """
+    y_arr = np.asarray(y, dtype=int)
+    p_arr = np.asarray(pred, dtype=int)
+    f_arr = None if folds is None else np.asarray(folds)
+
+    tp = int(((p_arr == 1) & (y_arr == 1)).sum())
+    fn = int(((p_arr == 0) & (y_arr == 1)).sum())
+    tn = int(((p_arr == 0) & (y_arr == 0)).sum())
+    fp = int(((p_arr == 1) & (y_arr == 0)).sum())
+    n_pos = tp + fn
+    n_neg = tn + fp
+    sens = tp / n_pos if n_pos > 0 else float("nan")
+    spec = tn / n_neg if n_neg > 0 else float("nan")
+
+    sens_draws: list[float] = []
+    spec_draws: list[float] = []
+    bal_draws: list[float] = []
+    if n_boot > 0:
+        rng = np.random.default_rng(seed)
+        for _ in range(n_boot):
+            idx = _stratified_boot_indices(y_arr, f_arr, rng)
+            yb = y_arr[idx]
+            pb = p_arr[idx]
+            tp_b = int(((pb == 1) & (yb == 1)).sum())
+            fn_b = int(((pb == 0) & (yb == 1)).sum())
+            tn_b = int(((pb == 0) & (yb == 0)).sum())
+            fp_b = int(((pb == 1) & (yb == 0)).sum())
+            pos_b = tp_b + fn_b
+            neg_b = tn_b + fp_b
+            s_b = tp_b / pos_b if pos_b > 0 else None
+            sp_b = tn_b / neg_b if neg_b > 0 else None
+            if s_b is not None:
+                sens_draws.append(s_b)
+            if sp_b is not None:
+                spec_draws.append(sp_b)
+            if s_b is not None and sp_b is not None:
+                bal_draws.append(0.5 * (s_b + sp_b))
+
+    pcts = [100.0 * alpha / 2.0, 100.0 * (1.0 - alpha / 2.0)]
+
+    def _pct_ci(draws: list[float]) -> tuple[float, float]:
+        if not draws:
+            return (float("nan"), float("nan"))
+        lo, hi = np.percentile(draws, pcts)
+        return (float(lo), float(hi))
+
+    if n_pos == 0:
+        sens_ci = (float("nan"), float("nan"))
+    elif sens == 0.0 or sens == 1.0:
+        sens_ci = clopper_pearson_ci(tp, n_pos, alpha)
+    else:
+        sens_ci = _pct_ci(sens_draws)
+
+    if n_neg == 0:
+        spec_ci = (float("nan"), float("nan"))
+    elif spec == 0.0 or spec == 1.0:
+        spec_ci = clopper_pearson_ci(tn, n_neg, alpha)
+    else:
+        spec_ci = _pct_ci(spec_draws)
+
+    return {
+        "sensitivity": sens_ci,
+        "specificity": spec_ci,
+        "balanced_accuracy": _pct_ci(bal_draws),
+    }
+
+
+def operating_point_metrics(
+    y: np.ndarray,
+    score: np.ndarray,
+    threshold: float,
+    ci_method: str = "clopper_pearson",
+    folds: np.ndarray | None = None,
+    n_boot: int = 10000,
+    seed: int = 0,
+    alpha: float = 0.05,
+) -> dict:
+    """Compute binary screening metrics and confidence intervals at a threshold.
+
+    Uses ``ci_method="clopper_pearson"`` as the fast default. The manuscript reports
+    ``ci_method="bootstrap"`` (10,000 stratified bootstrap draws for non-boundary proportions with
+    exact Clopper-Pearson fallback at ``0``/``1`` boundaries), which also returns
+    ``balanced_accuracy_ci``.
+    """
+    if ci_method not in {"clopper_pearson", "bootstrap"}:
+        raise ValueError(
+            f"Unsupported ci_method {ci_method!r}; expected 'clopper_pearson' or 'bootstrap'."
+        )
+
     y_arr = np.asarray(y, dtype=int)
     pred = (np.asarray(score, dtype=float) >= float(threshold)).astype(int)
 
@@ -71,12 +173,35 @@ def operating_point_metrics(y: np.ndarray, score: np.ndarray, threshold: float) 
     f1_imp = float(f1_score(y_arr, pred, pos_label=1, zero_division=0))
     macro_f1 = float(f1_score(y_arr, pred, average="macro", zero_division=0))
 
+    if ci_method == "bootstrap":
+        cis = stratified_bootstrap_operating_point_ci(
+            y_arr, pred, folds=folds, n_boot=n_boot, seed=seed, alpha=alpha
+        )
+        out = {
+            "threshold": float(threshold),
+            "sensitivity": float(sens),
+            "sensitivity_ci": cis["sensitivity"],
+            "specificity": float(spec),
+            "specificity_ci": cis["specificity"],
+            "ppv": float(ppv),
+            "npv": float(npv),
+            "balanced_accuracy": float(bal_acc),
+            "balanced_accuracy_ci": cis["balanced_accuracy"],
+            "f1_impaired": f1_imp,
+            "macro_f1": macro_f1,
+            "tp": tp,
+            "fp": fp,
+            "tn": tn,
+            "fn": fn,
+        }
+        return out
+
     return {
         "threshold": float(threshold),
         "sensitivity": float(sens),
-        "sensitivity_ci": clopper_pearson_ci(tp, tp + fn),
+        "sensitivity_ci": clopper_pearson_ci(tp, tp + fn, alpha),
         "specificity": float(spec),
-        "specificity_ci": clopper_pearson_ci(tn, tn + fp),
+        "specificity_ci": clopper_pearson_ci(tn, tn + fp, alpha),
         "ppv": float(ppv),
         "npv": float(npv),
         "balanced_accuracy": float(bal_acc),
