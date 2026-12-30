@@ -3,6 +3,7 @@ message: "If you use this software, please cite this software release. The accom
 type: software
 title: "PRISM-CI: Cross-Phase Multimodal Pre-Screening for Cognitive Impairment From Verbal-Memory Recordings"
 version: "1.0.0"
+doi: "10.5281/zenodo.25784234"
 license: MIT
 repository-code: "https://github.com/eugenesy/prism-ci"
 url: "https://github.com/eugenesy/prism-ci"
